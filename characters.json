@@ -1,0 +1,48 @@
+{
+  "_설명": "여기 등록된 사람만 화면에 나옴. seat 1~9 (1 맨 왼쪽 → 5 불 건너편 가운데 → 9 맨 오른쪽). facing = 그림이 원래 보는 방향(front/left/right). name 넣으면 닉네임 대신 표시",
+  "652715864923176962": {
+    "image": "char1.png",
+    "seat": 1,
+    "facing": "front"
+  },
+  "861218366471798795": {
+    "image": "char2.png",
+    "seat": 2,
+    "facing": "front"
+  },
+  "792992773678432257": {
+    "image": "char3.png",
+    "seat": 3,
+    "facing": "front"
+  },
+  "713981631597379614": {
+    "image": "char4.png",
+    "seat": 4,
+    "facing": "left"
+  },
+  "943945146188300289": {
+    "image": "char5.png",
+    "seat": 5,
+    "facing": "left"
+  },
+  "691465615378087966": {
+    "image": "char6.png",
+    "seat": 6,
+    "facing": "right"
+  },
+  "669452657903009812": {
+    "image": "char7.png",
+    "seat": 7,
+    "facing": "right"
+  },
+  "1423751888515367135": {
+    "image": "char8.png",
+    "seat": 8,
+    "facing": "right"
+  },
+  "661378743721525268": {
+    "image": "char9.png",
+    "seat": 9,
+    "facing": "front"
+  }
+}

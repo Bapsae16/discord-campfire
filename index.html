@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campfire</title>
+<style>
+  :root {
+    --char-size: 15vmin;  /* 캐릭터 기본 크기 */
+    --dim: 0.4;           /* 안 말할 때 밝기 */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+    background: radial-gradient(ellipse at 50% 60%, #2a2238 0%, #14121c 55%, #0b0a10 100%);
+  }
+  body.transparent { background: transparent; }
+
+  #stage { position: absolute; inset: 0; }
+
+  /* 바닥 원 */
+  #ground {
+    position: absolute; left: 50%; top: 64%;
+    width: 86vmin; height: 40vmin;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255,140,50,.22) 0%, rgba(255,120,40,.08) 45%, transparent 70%);
+    animation: glow 1.8s ease-in-out infinite alternate;
+  }
+  body.transparent #ground { display: none; }
+
+  /* ── 모닥불 ── */
+  #fire {
+    position: absolute; left: 50%; top: 64%;
+    width: 16vmin; height: 20vmin;
+    transform: translate(-50%, -82%);
+    z-index: 60;
+    pointer-events: none;
+  }
+  #fire .flame {
+    position: absolute; bottom: 18%; left: 50%;
+    border-radius: 50% 50% 20% 20% / 60% 60% 40% 40%;
+    transform-origin: bottom center;
+    filter: blur(.4px);
+    mix-blend-mode: screen;
+  }
+  #fire .f1 { width: 62%; height: 72%; margin-left: -31%; background: radial-gradient(ellipse at 50% 85%, #ffdf6b, #ff8a1f 55%, rgba(255,60,0,0) 75%); animation: flick 0.9s ease-in-out infinite alternate; }
+  #fire .f2 { width: 42%; height: 58%; margin-left: -34%; background: radial-gradient(ellipse at 50% 85%, #fff2a8, #ff9c2a 55%, rgba(255,60,0,0) 75%); animation: flick 0.7s ease-in-out infinite alternate-reverse; }
+  #fire .f3 { width: 40%; height: 54%; margin-left: -6%; background: radial-gradient(ellipse at 50% 85%, #fff2a8, #ff9c2a 55%, rgba(255,60,0,0) 75%); animation: flick 0.8s ease-in-out .2s infinite alternate; }
+  #fire .f4 { width: 26%; height: 40%; margin-left: -13%; background: radial-gradient(ellipse at 50% 85%, #ffffff, #ffe27a 60%, rgba(255,200,0,0) 80%); animation: flick 0.5s ease-in-out infinite alternate; }
+  #fire .log {
+    position: absolute; bottom: 10%; left: 50%;
+    width: 80%; height: 13%;
+    background: linear-gradient(#6b4226, #3e2614);
+    border-radius: 6px;
+  }
+  #fire .l1 { transform: translateX(-50%) rotate(14deg); }
+  #fire .l2 { transform: translateX(-50%) rotate(-14deg); }
+  #fire .spark {
+    position: absolute; bottom: 40%; left: 50%;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: #ffcf5a; box-shadow: 0 0 6px #ff9c2a;
+    animation: spark 2.2s linear infinite;
+  }
+  #fire .s2 { animation-delay: .7s;  margin-left: 12px; }
+  #fire .s3 { animation-delay: 1.4s; margin-left: -14px; }
+
+  /* ── 자리 ── */
+  .seat {
+    position: absolute;
+    transform: translate(-50%, -100%) scale(var(--s, 1));
+    transform-origin: bottom center;
+  }
+  .char {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    width: var(--char-size);
+    animation: enter .45s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .char.leaving { animation: leave .35s ease-in forwards; }
+
+  .pose { transform-origin: bottom center; line-height: 0; }
+  .char img {
+    width: var(--char-size); height: var(--char-size);
+    object-fit: contain; object-position: bottom center;
+    filter: brightness(var(--dim)) saturate(.6);
+    transition: filter .15s;
+    transform-origin: bottom center;
+  }
+  .char.speaking img {
+    filter: brightness(1) saturate(1) drop-shadow(0 0 1.2vmin rgba(255,190,90,.8));
+    animation: talk .35s ease-in-out infinite alternate;
+  }
+  .char.muted img { filter: brightness(.25) grayscale(1); }
+
+  .name {
+    margin-top: .5vmin; padding: .3vmin 1.1vmin;
+    font-size: 1.7vmin; font-weight: 700; color: #fff;
+    background: rgba(0,0,0,.55); border-radius: 999px;
+    white-space: nowrap; max-width: 140%;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .char.muted .name::after { content: ' 🔇'; }
+
+  .bubble {
+    position: absolute; bottom: calc(100% + .5vmin);
+    left: 50%; transform: translateX(-50%);
+    min-width: 6vmin; max-width: 26vmin; width: max-content;
+    padding: 1vmin 1.4vmin;
+    background: #fff; color: #111;
+    font-size: 1.9vmin; line-height: 1.35; word-break: break-word;
+    border-radius: 1.6vmin;
+    box-shadow: 0 .4vmin 1.4vmin rgba(0,0,0,.35);
+    animation: pop .25s cubic-bezier(.2,1.6,.4,1) both;
+    z-index: 999;
+  }
+  .bubble::after {
+    content: ''; position: absolute; top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: .9vmin solid transparent; border-top-color: #fff;
+  }
+  .bubble.fade { animation: fadeout .4s forwards; }
+
+  @keyframes talk  { from { transform: translateY(0) scale(1); } to { transform: translateY(-6%) scale(1.03); } }
+  @keyframes enter { from { opacity: 0; transform: translateY(30%) scale(.7); } }
+  @keyframes leave { to   { opacity: 0; transform: translateY(30%) scale(.7); } }
+  @keyframes pop   { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+  @keyframes fadeout { to { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+  @keyframes flick {
+    0%   { transform: scale(1, 1)    skewX(0deg); }
+    50%  { transform: scale(.92,1.08) skewX(3deg); }
+    100% { transform: scale(1.05,.94) skewX(-3deg); }
+  }
+  @keyframes spark {
+    0%   { transform: translate(0,0); opacity: 1; }
+    100% { transform: translate(8px,-14vmin); opacity: 0; }
+  }
+  @keyframes glow { from { opacity: .75; } to { opacity: 1; } }
+
+  #status { position: fixed; top: 10px; left: 10px; font-size: 12px; color: #888; z-index: 1000; }
+  body.transparent #status { display: none; }
+</style>
+</head>
+<body>
+<div id="status">연결 중…</div>
+<div id="stage">
+  <div id="ground"></div>
+  <div id="fire">
+    <div class="log l1"></div><div class="log l2"></div>
+    <div class="flame f1"></div><div class="flame f2"></div>
+    <div class="flame f3"></div><div class="flame f4"></div>
+    <div class="spark"></div><div class="spark s2"></div><div class="spark s3"></div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+if (params.has('transparent')) document.body.classList.add('transparent'); // OBS용
+const BUBBLE_MS = 6000;
+
+// ── 9자리: 모닥불을 가운데 두고 뒤쪽 반원 + 양옆으로 빙 둘러앉음 ──
+// 앞쪽(화면 쪽)은 비워둬서 다들 불을 보면서 화면에도 얼굴이 보이게
+// 1번 = 맨 왼쪽, 5번 = 불 건너편 가운데, 9번 = 맨 오른쪽
+const CENTER = { x: 50, y: 64 }, RX = 40, RY = 34;
+const SEAT_COUNT = 9;
+const SEATS = Array.from({ length: SEAT_COUNT }, (_, i) => {
+  const t = -1 + (2 * i) / (SEAT_COUNT - 1);        // -1(왼쪽 끝) ~ 1(오른쪽 끝), 가로 간격 균등
+  const x = CENTER.x + t * RX;
+  const y = CENTER.y - RY * Math.sqrt(Math.max(0, 1 - t * t)) * 0.9 - 2;
+  const depth = (y - (CENTER.y - RY)) / RY;           // 0 = 맨 뒤, 1 = 불 옆
+  return {
+    x, y,
+    scale: 0.85 + depth * 0.3,
+    z: Math.round(y * 2),
+    lean: -t * 7,                                     // 불 쪽으로 몸 기울이기(도)
+    look: Math.abs(t) < 0.2 ? 0 : -Math.sign(t),      // 1 = 오른쪽 봐야 함, -1 = 왼쪽
+  };
+});
+document.getElementById('fire').style.zIndex = Math.round(CENTER.y * 2);
+
+// 그림 원래 시선 방향(facing)에 따라 불 쪽을 보도록 좌우 반전
+function poseFor(seat, facing) {
+  const want = seat.look;
+  const has = facing === 'right' ? 1 : facing === 'left' ? -1 : 0;
+  const flip = want !== 0 && has !== 0 && want !== has ? -1 : 1;
+  return `rotate(${seat.lean}deg) scaleX(${flip})`;
+}
+
+const stage = document.getElementById('stage');
+const statusEl = document.getElementById('status');
+const chars = new Map(); // id -> { seatEl, el, seat, bubbleTimer }
+
+function pickSeat(want) {
+  const used = new Set([...chars.values()].map(c => c.seat));
+  if (want >= 1 && want <= SEAT_COUNT && !used.has(want)) return want;
+  for (let i = 1; i <= SEAT_COUNT; i++) if (!used.has(i)) return i;
+  return null; // 자리 다 참
+}
+
+function addChar(m) {
+  if (chars.has(m.id)) return updateChar(m);
+  const seat = pickSeat(m.seat);
+  if (!seat) return;
+  const s = SEATS[seat - 1];
+
+  const seatEl = document.createElement('div');
+  seatEl.className = 'seat';
+  seatEl.style.left = s.x + '%';
+  seatEl.style.top = s.y + '%';
+  seatEl.style.setProperty('--s', s.scale);
+  seatEl.style.zIndex = s.z;
+
+  const el = document.createElement('div');
+  el.className = 'char';
+  el.innerHTML = `<div class="pose"><img alt=""></div><div class="name"></div>`;
+  el.querySelector('.pose').style.transform = poseFor(s, m.facing);
+  el.querySelector('img').src = m.image;
+  el.querySelector('.name').textContent = m.name;
+  seatEl.appendChild(el);
+  stage.appendChild(seatEl);
+
+  chars.set(m.id, { seatEl, el, seat, bubbleTimer: null });
+  updateChar(m);
+}
+
+function updateChar(m) {
+  const c = chars.get(m.id);
+  if (!c) return;
+  if ('speaking' in m) c.el.classList.toggle('speaking', !!m.speaking);
+  if ('muted' in m) c.el.classList.toggle('muted', !!m.muted);
+}
+
+function removeChar(id) {
+  const c = chars.get(id);
+  if (!c) return;
+  chars.delete(id);
+  c.el.classList.add('leaving');
+  c.el.addEventListener('animationend', () => c.seatEl.remove(), { once: true });
+}
+
+function showBubble(id, text) {
+  const c = chars.get(id);
+  if (!c) return;
+  c.el.querySelector('.bubble')?.remove();
+  clearTimeout(c.bubbleTimer);
+
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;
+  c.el.appendChild(b);
+  c.seatEl.style.zIndex = 900; // 말풍선이 다른 캐릭터에 안 가려지게
+
+  c.bubbleTimer = setTimeout(() => {
+    b.classList.add('fade');
+    b.addEventListener('animationend', () => {
+      b.remove();
+      c.seatEl.style.zIndex = SEATS[c.seat - 1].z;
+    }, { once: true });
+  }, BUBBLE_MS);
+}
+
+function handle(msg) {
+  switch (msg.type) {
+    case 'init':
+      for (const id of [...chars.keys()]) removeChar(id);
+      msg.members.forEach(addChar);
+      break;
+    case 'join':     addChar(msg.member); break;
+    case 'leave':    removeChar(msg.id); break;
+    case 'speaking': updateChar({ id: msg.id, speaking: msg.speaking }); break;
+    case 'mute':     updateChar({ id: msg.id, muted: msg.muted, speaking: false }); break;
+    case 'chat':     showBubble(msg.id, msg.text); break;
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  let ping;
+  ws.onopen = () => {
+    statusEl.textContent = '● 연결됨';
+    ping = setInterval(() => ws.readyState === 1 && ws.send('ping'), 4 * 60 * 1000); // 서버 안 잠들게
+  };
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = () => { clearInterval(ping); statusEl.textContent = '재연결 중…'; setTimeout(connect, 2000); };
+}
+
+// ?demo 붙이면 디스코드 없이 미리보기 (9명)
+if (params.has('demo')) {
+  statusEl.textContent = '데모 모드';
+  const facings = ['front','front','front','left','left','right','right','right','front'];
+  const demo = Array.from({ length: 9 }, (_, i) => ({ id: 'd' + i, name: (i + 1) + '번', image: `char${i + 1}.png`, seat: i + 1, facing: facings[i] }));
+  handle({ type: 'init', members: demo });
+  const lines = ['ㅋㅋㅋㅋ', '오늘 뭐함?', '게임 ㄱ?', '잠깐 밥먹고 옴', 'ㅇㅈ', '불 따뜻하다'];
+  setInterval(() => {
+    const m = demo[Math.floor(Math.random() * demo.length)];
+    handle({ type: 'speaking', id: m.id, speaking: Math.random() > .5 });
+    if (Math.random() > .75) handle({ type: 'chat', id: m.id, text: lines[Math.floor(Math.random() * lines.length)] });
+  }, 700);
+} else {
+  connect();
+}
+</script>
+</body>
+</html>

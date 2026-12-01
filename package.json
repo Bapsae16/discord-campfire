@@ -1,0 +1,21 @@
+{
+  "name": "discord-voice-stage",
+  "version": "1.0.0",
+  "description": "디스코드 통화방 참가자를 캐릭터로 보여주는 웹 오버레이",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.0",
+    "discord.js": "^14.16.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "libsodium-wrappers": "^0.7.15",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
